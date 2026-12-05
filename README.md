@@ -1,5 +1,10 @@
 # TradeAI
 
+[![Smoke Tests](https://github.com/HenningBeyer/TradeAI/actions/workflows/smoke.yml/badge.svg)](https://github.com/HenningBeyer/TradeAI/actions/workflows/smoke.yml)
+![Status: Prototype](https://img.shields.io/badge/status-prototype-64748B?style=flat)
+[![License: MIT](https://img.shields.io/github/license/HenningBeyer/TradeAI?style=flat)](LICENSE)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat&logo=python&logoColor=white)
+
 A project created both as a high-school assignment and as an early startup prototype for AI-assisted algorithmic trading. For the full German project documentation, refer to the [Pflichtenheft (PDF)](Documentation/Pflichtenheft.pdf), [Lastenheft (PDF)](Documentation/Lastenheft.pdf), and [Presentation (PDF)](Documentation/Presentation.pdf).
 
 Below is the English documentation originally embedded inside the application, kept here as an overview of the architecture and models.
