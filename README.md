@@ -92,3 +92,7 @@ NDLinear avoids this bias oscillation by normalizing the **trend** component rat
 [Proximal Policy Optimization](https://arxiv.org/abs/1707.06347) is one of several RL algorithms applicable to algorithmic trading, chosen here for its simplicity and stable training. As a policy-gradient method, it requires more experience than off-policy value-based methods, but handles richer continuous/high-dimensional state spaces well—making it practical to combine with feature engineering.
 
 Under the hood, PPO uses a neural network policy/value backbone driven by a reward function. Following [this IJCAI 2020 paper](https://www.ijcai.org/Proceedings/2020/627), the MLP backbone can be replaced by LSTMs to better model temporal dependencies; extending PPO with LSTM and DLinear backbones was planned as the next iteration.
+
+## License
+
+This repository is licensed under the **MIT License** — see [`LICENSE`](LICENSE) for details.
