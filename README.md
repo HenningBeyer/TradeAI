@@ -98,6 +98,8 @@ NDLinear avoids this bias oscillation by normalizing the **trend** component rat
 
 Under the hood, PPO uses a neural network policy/value backbone driven by a reward function. Following [this IJCAI 2020 paper](https://www.ijcai.org/Proceedings/2020/627), the MLP backbone can be replaced by LSTMs to better model temporal dependencies; extending PPO with LSTM and DLinear backbones was planned as the next iteration.
 
-## License
+## License & Disclaimer
 
-This repository is licensed under the **MIT License** — see [`LICENSE`](LICENSE) for details.
+- Original code and documentation in this repository are licensed under the **MIT License** — see [`LICENSE`](LICENSE) for details.
+- Architecture figures adapted from [Zeng et al. (arXiv:2205.13504)](https://arxiv.org/abs/2205.13504) remain the property of their respective authors.
+- **Disclaimer:** This repository is an educational and research prototype only; nothing here constitutes financial or investment advice.
