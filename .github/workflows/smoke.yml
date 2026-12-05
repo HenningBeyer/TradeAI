@@ -1,0 +1,25 @@
+name: Smoke Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile published_code Python modules (strict SyntaxWarning check)
+        run: |
+          python -W error::SyntaxWarning -c "import py_compile; from pathlib import Path; [py_compile.compile(str(p), doraise=True) for p in sorted(Path('published_code').rglob('*.py'))]"

@@ -53,9 +53,9 @@ pd_freq_mapping = {
             }
 
 # new default values if undefined:
-cached_train_perc        = 0.7 if cached_train_perc == None else cached_train_perc
-cached_val_perc          = 0.1 if cached_val_perc   == None else cached_val_perc
-cached_test_perc         = 0.2 if cached_test_perc  == None else cached_test_perc
+cached_train_perc        = 0.7 if cached_train_perc is None else cached_train_perc
+cached_val_perc          = 0.1 if cached_val_perc   is None else cached_val_perc
+cached_test_perc         = 0.2 if cached_test_perc  is None else cached_test_perc
 
 button_style = {"text-transform": "none",
         'white-space': 'nowrap',
@@ -471,8 +471,10 @@ layout = dbc.Row([
 # ########################
         
 def get_figure(df, params,  
-               cols=['Close']):
+               cols=None):
     """Note: df is passed by reference"""
+    if cols is None:
+        cols = ['Close']
     t = time.time()
     coin = get_param_by_name(params, 'coin')
     stable_coin = get_param_by_name(params, 'stable_coin')
@@ -544,7 +546,7 @@ def get_datatable_data(df : pd.DataFrame, sample_count=100):
     return data, columns
      
 def get_model_config_href(params : dict):
-    """ gets the page's path inside ExperATAI\program\pages
+    r""" gets the page's path inside ExperATAI\program\pages
         for the 'Use Dataset' button. 
     """
     task     = get_param_by_name(params, 'experiment_task_name')
@@ -576,7 +578,7 @@ def check_dataset_validity(params : dict, filename : str):
     return is_valid
 
 def get_data_save_path(params, filename):
-    """ # --> G:\ExperATAI\program\data\datasets\scalping """
+    r""" # --> G:\ExperATAI\program\data\datasets\scalping """
     dataset_path = get_dataset_loc(params)
     dataset_path = dataset_path + '/' + filename
     return dataset_path 
@@ -635,7 +637,7 @@ def get_is_dropdown_disabled(params):
      State('param_storage'           , 'data'),
      prevent_initial_call=True)
 def warn_on_invalid_dataset(filename, params): 
-    if filename != None:
+    if filename is not None:
         selection_is_valid = check_dataset_validity(params, filename)
         return [not selection_is_valid]
     else:
@@ -804,9 +806,9 @@ def set_train_test_split(train, val, test, params, input_styles):
      State('filename_span'      ,'children')],
      prevent_initial_call=True)
 def update_feature_selection(ind, feats, world, params, fn_text): # Inputs: String lists
-    ind   = [] if ind   == None else ind
-    feats = [] if feats == None else feats
-    world = [] if world == None else world
+    ind   = [] if ind   is None else ind
+    feats = [] if feats is None else feats
+    world = [] if world is None else world
     new_params = {'extra_indicators'  : ind,
                   'feature_groups'    : feats,
                   'worldquant_groups' : world}

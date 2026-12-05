@@ -53,10 +53,10 @@ class Base_Crypto_Dataset():
         self.scaler_fitted = False
          
         assert np.sum([self.train_perc, self.val_perc, self.test_perc]) == 1.0
-        if self.start_date != None or self.end_date != None:
+        if self.start_date is not None or self.end_date is not None:
            self._clip_dataset()
            
-        self.used_freq        = self.recorded_freq is self.downsample_freq == None else self.downsample_freq
+        self.used_freq        = self.recorded_freq if self.downsample_freq is None else self.downsample_freq
         self.dataset_filename = os.path.basename(params['data_filepath'])
         
     def _clip_dataset(self): # does also work when one or both dates are equal to None
@@ -118,7 +118,7 @@ class Crypto_OHLCV_Dataset(Base_Crypto_Dataset):
     
     def __init__(self, params):                                       
         super(Crypto_TSF_Dataset, self).__init__(params)
-        if self.downsample_freq != None:
+        if self.downsample_freq is not None:
             self._downsample_ohlcv_df()
             
         self.feature_engineering = Orderbook_Feature_Engineering(feature_groups    = params['feature_groups'],
@@ -154,14 +154,14 @@ class Crypto_Orderbook_Dataset(Base_Crypto_Dataset):
     def __init__(self, params):       
         
         super(Crypto_RL_Dataset, self).__init__(params)
-        if self.downsample_freq != None:
+        if self.downsample_freq is not None:
             self._downsample_orderbook_df()
             
         self.feature_engineering = OHLCV_Feature_Engineering(feature_groups    = params['feature_groups'],
                                                              filtered_features = params['filtered_features'])
         self.feature_engineering.full_engineering(self.df) 
                 
-        def _downsample_orderbook_df(self):   
+    def _downsample_orderbook_df(self):   
         
         limit_freq = '1T'
         recorded_test_range   = pd.date_range('11-05-2023', '11-05-2023 00:01:00', freq=self.recorded_freq)
@@ -173,13 +173,13 @@ class Crypto_Orderbook_Dataset(Base_Crypto_Dataset):
         
 class OHLCV_Feature_Engineering():
     """ A class that does feature engineering for OHLCV datasets may used by dataset and datastream classes. """     
-    def __init__(self, feature_groups=[], extra_indicators=[], worldquant_groups=[], filtered_features=[]):
+    def __init__(self, feature_groups=None, extra_indicators=None, worldquant_groups=None, filtered_features=None):
         # This is a class that only hold methods and gets called by other classes
         
-        self.feature_groups      = feature_groups
-        self.extra_indicators    = extra_indicators
-        self.worldquant_groups   = worldquant_groups
-        self.filtered_features   = filtered_features
+        self.feature_groups      = [] if feature_groups is None else feature_groups
+        self.extra_indicators    = [] if extra_indicators is None else extra_indicators
+        self.worldquant_groups   = [] if worldquant_groups is None else worldquant_groups
+        self.filtered_features   = [] if filtered_features is None else filtered_features
 
     def full_engineering(self, df):
         
@@ -245,34 +245,34 @@ class OHLCV_Feature_Engineering():
         self.feature_groups = np.unique([feat.replace(' (Long)', '').replace(' (Short)', '') for feat in self.feature_groups]) # base names of self.feature_groups
         df['LogVolume'] = np.log(df['Volume']+1)
         
-        """"""""""""""""""""""          
+        # ==============================
         ### HCLV Features ###
-        """"""""""""""""""""""
+        # ==============================
         
         feats = ['High', 'Low', 'Close', 'LogVolume']
         
         ### MA Features
         if 'HLCV MA' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'HLCV MA')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='HLCV MA')
             for feat in feats:
                 for w in MA_wins:
                     df[f'(MA_{w})_{feat}'] = df[feat].rolling(window=w).mean()
 
         ### Momentum Features
-        if 'HLCV Diffs'  self.feature_groups: # Absolute momentum
-            mom_wins = self._get_win_by_name(mode='momentum', 'HLCV Diffs')
+        if 'HLCV Diffs' in self.feature_groups: # Absolute momentum
+            mom_wins = self._get_win_by_name(mode='momentum', feat_name='HLCV Diffs')
             for feat in feats:
                 for msv in mom_wins:
                     df[f'(Diff_{msv})_{feat}'] = df[feat].diff(msv)
                     
-        if 'HLCV TLog(Diffs)'  self.feature_groups: # Absolute momentum
-            mom_wins = self._get_win_by_name(mode='momentum', 'HLCV Diffs')
+        if 'HLCV TLog(Diffs)' in self.feature_groups: # Absolute momentum
+            mom_wins = self._get_win_by_name(mode='momentum', feat_name='HLCV Diffs')
             for feat in feats:
                 for msv in mom_wins:
                     df[f'TLog(Diff_{msv})_{feat}'] = tlog(df[feat].diff(msv))
             
         if 'HLCV Log(Divs)' in self.feature_groups: # Log Returns
-            mom_wins = self._get_win_by_name(mode='momentum', 'HLCV Log(Divs)')
+            mom_wins = self._get_win_by_name(mode='momentum', feat_name='HLCV Log(Divs)')
             for feat in feats:
                 for msv in mom_wins:
                     df[f'Log(Div_{msv})_{feat}'] = np.log(df[feat]/df[feat].shift(msv))
@@ -280,7 +280,7 @@ class OHLCV_Feature_Engineering():
                     
         ### HCLV MA Momentum Features          
         if 'HLCV (MA-MA Diffs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'HLCV (MA-MA Diffs)') # Difference of a MA to next, second next and third next MAs 
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='HLCV (MA-MA Diffs)') # Difference of a MA to next, second next and third next MAs 
             for feat in feats:
                 for i in range(len(MA_wins)-1):
                     df[f'(MA_{wins[i]}-MA_{wins[i+1]})_{feat}' ] = df[feat].rolling(window=wins[i]).mean() - df[feat].rolling(window=wins[i+1]).mean()
@@ -290,13 +290,13 @@ class OHLCV_Feature_Engineering():
                     df[f'(MA_{wins[i]}-MA_{wins[i+3]})_{feat}' ] = df[feat].rolling(window=wins[i]).mean() - df[feat].rolling(window=wins[i+3]).mean()
                     
         if 'HLCV (now-MA Diffs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'HLCV (now-MA Diffs)')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='HLCV (now-MA Diffs)')
             for feat in feats:
                 for w1 in MA_wins[:]:
                     df[f'(now-MA_{w1})_{feat}'] = df[feat] - df[feat].rolling(window=w1).mean() 
  
         if 'HLCV Log(MA-MA Divs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'HLCV Log(MA-MA Divs)')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='HLCV Log(MA-MA Divs)')
             for feat in feats:
                 for i in range(len(MA_wins)-1):
                     df[f'Log(MA_{wins[i]}/MA_{wins[i+1]})_{feat}'] = np.log(df[feat].rolling(window=wins[i]).mean() / df[feat].rolling(window=wins[i+1]).mean())
@@ -306,7 +306,7 @@ class OHLCV_Feature_Engineering():
                     df[f'Log(MA_{wins[i]}/MA_{wins[i+3]})_{feat}'] = np.log(df[feat].rolling(window=wins[i]).mean() / df[feat].rolling(window=wins[i+3]).mean())
                                                             
         if 'HLCV Log(now-MA Divs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'HLCV Log(now-MA Divs)')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='HLCV Log(now-MA Divs)')
             for feat in feats:
                 for w1 in MA_wins:
                     df[f'Log({feat}/MA_{w1})'] =  np.log(df[feat] / df[feat].rolling(window=w1).mean())
@@ -315,45 +315,45 @@ class OHLCV_Feature_Engineering():
         
         ## Min
         if 'HLCV (now-Min Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'HLCV (now-Min Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='HLCV (now-Min Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'(now-Min_{w1})_{feat}'] = df[feat] - df[feat].rolling(window=w1).min()
                                                              
         if 'HLCV TLog(now-Min Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'HLCV TLog(now-Min Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='HLCV TLog(now-Min Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'TLog(now-Min_{w1})_{feat}'] = tlog(df[feat] - df[feat].rolling(window=w1).min())
                         
         if 'HLCV Log(now-Min Divs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'HLCV Log(now-Min Divs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='HLCV Log(now-Min Divs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'Log(now/Min_{w1})_{feat}'] = np.log(df[feat] / df[feat].rolling(window=w1).min()) 
         ## Max
         if 'HLCV (now-Max Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'HLCV (now-Max Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='HLCV (now-Max Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'(now-Max_{w1})_{feat}'] = df[feat] - df[feat].rolling(window=w1).max()
                                                              
         if 'HLCV TLog(now-Max Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'HLCV TLog(now-Max Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='HLCV TLog(now-Max Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'TLog(now-Max_{w1})_{feat}'] = tlog(df[feat] - df[feat].rolling(window=w1).max())
                         
         if 'HLCV Log(now-Max Divs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'HLCV Log(now-Max Divs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='HLCV Log(now-Max Divs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'Log(now/Max_{w1})_{feat}'] = np.log(df[feat] / df[feat].rolling(window=w1).max()) 
 
                               
-        """"""""""""""""""""""""""""   
+        # ==============================
         ### Candlestick Features ###
-        """"""""""""""""""""""""""""
+        # ==============================
         # No TLog for CSF as differences are always small
          
         ### Basic Candlestick Features    # deleted if not 'Candlestick Features' in feature_groups --> simplifies code a lot
@@ -367,27 +367,27 @@ class OHLCV_Feature_Engineering():
            
         ### MA Features
         if 'CSF MA' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'CSF MA')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='CSF MA')
             for feat in feats:
                 for w1 in MA_wins[:]:
                     df[f'(MA_{w1})_{feat}'] = (df[feat]).rolling(window=w1).mean()
           
         ### Momentum Features              
         if 'CSF Diffs'  in self.feature_groups: # Absolute momentum
-            mom_wins = self._get_win_by_name(mode='momentum', 'CSF Diffs')
+            mom_wins = self._get_win_by_name(mode='momentum', feat_name='CSF Diffs')
             for feat in feats:
                 for msv in mom_wins:
                     df[f'(Diff_{msv})_{feat}'] = df[feat].diff(msv)
                     
         if 'CSF Log(Divs)' in self.feature_groups: # Log Returns
-            mom_wins = self._get_win_by_name(mode='momentum', 'CSF Log(Divs)')
+            mom_wins = self._get_win_by_name(mode='momentum', feat_name='CSF Log(Divs)')
             for feat in feats:
                 for msv in mom_wins:
                     df[f'Log(Div_{msv})_{feat}'] = np.log(self.df[feat]/self.df[feat].shift(msv))
                 
         ### MA Momentum Features    
         if 'CSF (MA-MA Diffs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'CSF (MA-MA Diffs)') 
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='CSF (MA-MA Diffs)') 
             for feat in feats:
                 for i in range(len(MA_wins)-1):
                     df[f'(MA_{wins[i]}-MA_{wins[i+1]})_{feat}' ] = df[feat].rolling(window=wins[i]).mean() - df[feat].rolling(window=wins[i+1]).mean()
@@ -397,7 +397,7 @@ class OHLCV_Feature_Engineering():
                     df[f'(MA_{wins[i]}-MA_{wins[i+3]})_{feat}' ] = df[feat].rolling(window=wins[i]).mean() - df[feat].rolling(window=wins[i+3]).mean()
                     
         if 'CSF Log(MA-MA Divs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'CSF Log(MA-MA Divs)')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='CSF Log(MA-MA Divs)')
             for feat in feats:
                 for i in range(len(MA_wins)-1):
                     df[f'Log(MA_{wins[i]}/MA_{wins[i+1]})_{feat}' ] = np.log(df[feat].rolling(window=wins[i]).mean() / df[feat].rolling(window=wins[i+1]).mean())
@@ -407,13 +407,13 @@ class OHLCV_Feature_Engineering():
                     df[f'Log(MA_{wins[i]}/MA_{wins[i+3]})_{feat}' ] = np.log(df[feat].rolling(window=wins[i]).mean() / df[feat].rolling(window=wins[i+3]).mean())
                                        
         if 'CSF (now-MA Diffs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'CSF (now-MA Diffs)')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='CSF (now-MA Diffs)')
             for feat in feats:
                 for w1 in MA_wins:
                     df[f'(now-MA_{w1})_{feat}'] = df[feat] - df[feat].rolling(window=w1).mean()
                                                             
         if 'CSF Log(now-MA Divs)' in self.feature_groups:
-            MA_wins = self._get_win_by_name(mode='MA', 'CSF Log(now-MA Divs)')
+            MA_wins = self._get_win_by_name(mode='MA', feat_name='CSF Log(now-MA Divs)')
             for feat in feats:
                 for w1 in MA_wins:
                     df[f'Log({feat}/MA_{w1})'] = np.log(df[feat] / df[feat].rolling(window=w1).mean())
@@ -422,45 +422,45 @@ class OHLCV_Feature_Engineering():
         
         ## Min Features
         if 'CSF (now-Min Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'CSF (now-Min Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='CSF (now-Min Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'(now-Min_{w1})_{feat}'] = df[feat] - df[feat].rolling(window=w1).min()
                                                              
         if 'CSF TLog(now-Min Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'CSF TLog(now-Min Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='CSF TLog(now-Min Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'TLog(now-Min_{w1})_{feat}'] = tlog(df[feat] - df[feat].rolling(window=w1).min())
                         
         if 'CSF Log(now-Min Divs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'CSF Log(now-Min Divs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='CSF Log(now-Min Divs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'Log(now/Min_{w1})_{feat}'] = np.log(df[feat] / df[feat].rolling(window=w1).min()) 
                     
         ## Max Features
         if 'CSF (now-Max Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'CSF (now-Max Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='CSF (now-Max Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'(now-Max_{w1})_{feat}'] = df[feat] - df[feat].rolling(window=w1).max()
                                                              
         if 'CSF TLog(now-Max Diffs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'CSF TLog(now-Max Diffs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='CSF TLog(now-Max Diffs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'TLog(now-Max_{w1})_{feat}'] = tlog(df[feat] - df[feat].rolling(window=w1).max())
                         
         if 'CSF Log(now-Max Divs)' in self.feature_groups:
-            min_max_wins = self._get_win_by_name(mode='MA', 'CSF Log(now-Max Divs)')
+            min_max_wins = self._get_win_by_name(mode='MA', feat_name='CSF Log(now-Max Divs)')
             for feat in feats:
                 for w1 in min_max_wins:
                     df[f'Log(now/Max_{w1})_{feat}'] = np.log(df[feat] / df[feat].rolling(window=w1).max()) 
         
-        """"""""""""""""""""""""""""""""""          
+        # ==============================
         ### Cumulative Volume Features ###
-        """"""""""""""""""""""""""""""""""
+        # ==============================
         
         if 'CumVol Log' in self.feature_groups: 
             for cvw in cum_volume_windows:
@@ -490,9 +490,9 @@ class OHLCV_Feature_Engineering():
                     df[f'Log({cvw1}/{cvw2}_CumVol)'] = np.log(df['Volume'].rolling(cvw1).sum() / \
                                                               df['Volume'].rolling(cvw2).sum())
                     
-        """""""""""""""""""""""""""""""""         
+        # ==============================
         ### STD / Volatility Features ###
-        """""""""""""""""""""""""""""""""
+        # ==============================
         
         if 'STD Close' in self.feature_groups:
             for win in std_windows:
@@ -502,9 +502,9 @@ class OHLCV_Feature_Engineering():
             for win in std_windows:
                 df[f'Log(STD_{win})_Volume'] = np.log(df['Volume'].rolling(win).std())
         
-        """""""""""""""""""""""""""""""""""""""""
+        # ==============================
         ### Dropping unused temporal features ###
-        """""""""""""""""""""""""""""""""""""""""
+        # ==============================
     
         if not 'LogVolume' in self.feature_groups:
             self.df.drop(['LogVolume'], axis=1, inplace=True)
@@ -523,9 +523,9 @@ class OHLCV_Feature_Engineering():
         
         MA_windows = [6,15,30]
         
-        """""""""""""""""""""""""""
+        # ==============================
         ###  Trend  Indicators  ###
-        """""""""""""""""""""""""""     
+        # ==============================
         # PSAR not used
         
         if 'ADX-ADXR' in self.extra_indicators:        
@@ -583,9 +583,9 @@ class OHLCV_Feature_Engineering():
             for w in MA_windows:
                 df[f'WMA_{w}'] = talib.WMA(df['Close'], timeperiod=w)
             
-        """""""""""""""""""""""""""
+        # ==============================
         ### Momentum Indicators ###
-        """""""""""""""""""""""""""
+        # ==============================
         # MI, TRIX not used   
             
         if 'AO' in self.extra_indicators:
@@ -633,9 +633,9 @@ class OHLCV_Feature_Engineering():
         if 'WILLR' in self.extra_indicators:
             df['WILLR'] = talib.WILLR(df['High'], df['Low'], df['Close'])
                                              
-        """""""""""""""""""""""""""
+        # ==============================
         ###  Volume Indicators  ###
-        """""""""""""""""""""""""""
+        # ==============================
         # AD, OBV, CMF, NVI not used    
           
         if 'EOM' in self.extra_indicators:
@@ -661,9 +661,9 @@ class OHLCV_Feature_Engineering():
             df['VWAP']= cls_VWAP.volume_weighted_average_price()
             
      
-        """""""""""""""""""""""""""""
+        # ==============================
         ### Volatility Indicators ###
-        """""""""""""""""""""""""""""
+        # ==============================
         # ATR, UI not used    
         
         if 'BB_Diff' in self.extra_indicators:
@@ -691,10 +691,10 @@ class OHLCV_Feature_Engineering():
 class Orderbook_Feature_Engineering():
 
     
-    def __init__(self, feature_groups=[], filtered_features=[]):
+    def __init__(self, feature_groups=None, filtered_features=None):
         
-        self.feature_groups      = feature_groups
-        self.filtered_features   = filtered_features
+        self.feature_groups      = [] if feature_groups is None else feature_groups
+        self.filtered_features   = [] if filtered_features is None else filtered_features
 
     def full_engineering(self, df):
         
@@ -747,9 +747,9 @@ class Orderbook_Feature_Engineering():
         
         STD_windows = [20, 50, 150, 350]
         
-        """""""""""""""""""""""""""""""""""
+        # ==============================
         ### Bid and Ask Price Features  ###
-        """""""""""""""""""""""""""""""""""
+        # ==============================
         
         ### Price Features
         if 'Price Spreads'  in self.feature_groups:        # Bid-Ask Spreads 
@@ -766,9 +766,9 @@ class Orderbook_Feature_Engineering():
         
         # No Price momentum included here as it is captured with the midpoint features.
         
-        """""""""""""""""""""""""""""""""""
+        # ==============================
         ### Midpoint Price Features ###
-        """""""""""""""""""""""""""""""""""
+        # ==============================
         
         ### Midpoint Features
         if 'Midpoints'  in self.feature_groups:
@@ -786,7 +786,7 @@ class Orderbook_Feature_Engineering():
                 df[f'MP-Price (Spread {tup[0]}-{tup[1]})'] = (df[f'Bid_{tup[0]}'] + df[f'Ask_{tup[0]}'])/2 - df[f'Bid_{tup[1]}'] 
             
             for feat in ['Bid', 'Ask']:   # Midpoint to unrelated Bid/Ask
-                for tup in [(1,2), (1,3), (1,4), (1,5)   # Graduations to Top Midpoint
+                for tup in [(1,2), (1,3), (1,4), (1,5),  # Graduations to Top Midpoint
                                    (2,3), (3,4), (4,5)]: # Stepwise Graduations
                     df[f'MP-{feat} (Spread {tup[0]}-{tup[1]})'] = (df[f'Bid_{tup[0]}'] + df[f'Ask_{tup[0]}'])/2 - df[f'{feat}_{tup[1]}']    
           
@@ -799,7 +799,7 @@ class Orderbook_Feature_Engineering():
         if 'Midpoint Log(Divs)' in self.feature_groups:
             for i in range(2):
                 for msv in mom_wins:
-                    self.df[f'Log(Div_{msv})_(MP {i}-{i)'] = np.log( ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2) / \
+                    self.df[f'Log(Div_{msv})_(MP {i}-{i})'] = np.log( ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2) / \
                                                                      ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2).shift(msv) )
                                                                      
         ### Midpoint MA features 
@@ -842,7 +842,7 @@ class Orderbook_Feature_Engineering():
                                                                                          ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2).rolling(window=wins[j+3]).mean() )
                     
         if 'Midpoint Log(now-MA Divs)' in self.feature_groups:
-            MA_windows = self._get_win_by_name(mode='MA', 'HLCV now-MA Spreads')
+            MA_windows = self._get_win_by_name(mode='MA', feat_name='HLCV now-MA Spreads')
             for i in range(2):
                 for w1 in MA_windows:
                     df[f'Log(now/MA_{w1})_(Midpoint {i}-{i})'] = np.log( ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2) / \
@@ -860,7 +860,7 @@ class Orderbook_Feature_Engineering():
                                                                ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2).rolling(window=w1).max()
                         
         if 'Midpoint Log(now-Min|Max Divs)' in self.feature_groups:
-            MA_windows = self._get_win_by_name(mode='MA', 'HLCV now-MA Spreads')
+            MA_windows = self._get_win_by_name(mode='MA', feat_name='HLCV now-MA Spreads')
             for i in range(2):
                 for w1 in min_max_windows:
                     df[f'Log(now/Min_{w1})_(Midpoint {i}-{i})'] = np.log( ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2) / \
@@ -870,9 +870,9 @@ class Orderbook_Feature_Engineering():
                     df[f'Log(now/Max_{w1})_(Midpoint {i}-{i})'] = np.log( ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2) / \
                                                                           ((df[f'Bid_{i}'] + df[f'Ask_{i}'])/2).rolling(window=w1).max() ) 
 
-        """""""""""""""""""""""""""""""""""
+        # ==============================
         ### Bid and Ask Volume Features ###
-        """""""""""""""""""""""""""""""""""
+        # ==============================
         
         ### Log Volumes
         if 'Log Volumes' in self.feature_groups:    # (de-spiked and small-valued)
@@ -922,26 +922,26 @@ class Orderbook_Feature_Engineering():
             for feat in ['Bid', 'Ask']:
                 for i in range(2):
                     for win in MA_windows:
-                        df[f'Log(MA_{win}) ({faet}V)'] = np.log( (df[f'{feat}V'] + 1).rolling(window=win).mean() )
+                        df[f'Log(MA_{win}) ({feat}V)'] = np.log( (df[f'{feat}V'] + 1).rolling(window=win).mean() )
                         
         ### Momemtum features are rather considered for Summed Volume Features as there are a lot of them vor each orderbook entry
 
-        """""""""""""""""""""""""""""""""
+        # ==============================
         ###  Summed Volume Features   ###
-        """""""""""""""""""""""""""""""""
+        # ==============================
         ## For momentum and MA, only Summed Volumes across [1,3,5] values are considered for information density
         
         if 'Log(Summed Vols)' in self.feature_groups:  # Cumulutive sum from Top to bottom over volume entries.
             for feat in ['Bid', 'Ask']: 
                 for count in [2,3,4,5]:
-                    df[f'{faet}_SVol_{count}'] =  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)   
+                    df[f'{feat}_SVol_{count}'] =  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)   
         
         ### Summed Volume MA
         if 'Log(MA SVol)' in self.feature_groups:
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]:
                     for win in MA_windows:
-                        df[f'Log(MA_{win}) ({faet}_SVol_{count})'] = np.log( (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=win).mean())
+                        df[f'Log(MA_{win}) ({feat}_SVol_{count})'] = np.log( (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=win).mean())
                         
         ### Summed Volume MA momentum
         if 'SVol TLog(MA-MA Diffs)' in self.feature_groups:      
@@ -949,15 +949,15 @@ class Orderbook_Feature_Engineering():
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]:   
                     for j in range(len(wins)-1):
-                        df[f'TLog(MA_{wins[j]}-MA_{wins[j+1]})_({faet}_SVol_{count})' ] = 
+                        df[f'TLog(MA_{wins[j]}-MA_{wins[j+1]})_({feat}_SVol_{count})' ] = \
                                             tlog(( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j  ]).mean() - \
                                                  ( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j+1]).mean())
                     for j in range(len(wins)-2):
-                        df[f'TLog(MA_{wins[j]}-MA_{wins[j+2]})_({faet}_SVol_{count})' ] = 
+                        df[f'TLog(MA_{wins[j]}-MA_{wins[j+2]})_({feat}_SVol_{count})' ] = \
                                             tlog(( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j  ]).mean() - \
                                                  ( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j+2]).mean())
                     for j in range(len(wins)-3):
-                        df[f'TLog(MA_{wins[j]}-MA_{wins[j+3]})_({faet}_SVol_{count})' ] = 
+                        df[f'TLog(MA_{wins[j]}-MA_{wins[j+3]})_({feat}_SVol_{count})' ] = \
                                             tlog(( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j  ]).mean() - \
                                                  ( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j+3]).mean())
                                                  
@@ -966,15 +966,15 @@ class Orderbook_Feature_Engineering():
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]:   
                     for j in range(len(wins)-1):
-                        df[f'TLog(MA_{wins[j]}/MA_{wins[j+1]})_({faet}_SVol_{count})' ] = 
+                        df[f'TLog(MA_{wins[j]}/MA_{wins[j+1]})_({feat}_SVol_{count})' ] = \
                                             np.log(( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j  ]).mean() / \
                                                    ( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j+1]).mean())
                     for j in range(len(wins)-2):
-                        df[f'TLog(MA_{wins[j]}/MA_{wins[j+2]})_({faet}_SVol_{count})' ] = 
+                        df[f'TLog(MA_{wins[j]}/MA_{wins[j+2]})_({feat}_SVol_{count})' ] = \
                                             np.log(( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j  ]).mean() / \
                                                    ( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j+2]).mean())
                     for j in range(len(wins)-3):
-                        df[f'TLog(MA_{wins[j]}/MA_{wins[j+3]})_({faet}_SVol_{count})' ] = 
+                        df[f'TLog(MA_{wins[j]}/MA_{wins[j+3]})_({feat}_SVol_{count})' ] = \
                                             np.log(( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j  ]).mean() / \
                                                    ( df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) ).rolling(window=wins[j+3]).mean())
                                         
@@ -982,14 +982,14 @@ class Orderbook_Feature_Engineering():
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]: 
                     for w1 in MA_windows:
-                        df[f'TLog(now-MA_{w1})_({faet}_SVol_{count})'] = tlog(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) - \
+                        df[f'TLog(now-MA_{w1})_({feat}_SVol_{count})'] = tlog(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) - \
                                                                                (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)).rolling(window=w1).mean())
          
         if 'SVol Log(now-MA Divs)' in self.feature_groups:
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]: 
                     for w1 in MA_windows:
-                        df[f'Log(now/MA_{w1})_({faet}_SVol_{count})'] = tlog(   df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) / \
+                        df[f'Log(now/MA_{w1})_({feat}_SVol_{count})'] = tlog(   df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) / \
                                                                                (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)).rolling(window=w1).mean())         
         
         ### Summed Volume Min-Max momentum                                     
@@ -997,29 +997,29 @@ class Orderbook_Feature_Engineering():
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]: 
                     for w1 in min_max_windows:
-                        df[f'TLog(now-Min_{w1})_({faet}_SVol_{count})'] = tlog(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) - \
+                        df[f'TLog(now-Min_{w1})_({feat}_SVol_{count})'] = tlog(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) - \
                                                                                 (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)).rolling(window=w1).mean())
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]: 
                     for w1 in min_max_windows:
-                        df[f'TLog(now-Max_{w1})_({faet}_SVol_{count})'] = tlog(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) - \
+                        df[f'TLog(now-Max_{w1})_({feat}_SVol_{count})'] = tlog(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) - \
                                                                                 (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)).rolling(window=w1).mean())
                         
         if 'SVol Log(now-Min|Max Divs)' in self.feature_groups:
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]: 
                     for w1 in min_max_windows:
-                        df[f'TLog(now-Min_{w1})_({faet}_SVol_{count})'] = np.log(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) / \
+                        df[f'TLog(now-Min_{w1})_({feat}_SVol_{count})'] = np.log(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) / \
                                                                                   (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)).rolling(window=w1).mean())
             for feat in ['Bid', 'Ask']:
                 for count in [1,3,5]: 
                     for w1 in min_max_windows:
-                        df[f'TLog(now-Max_{w1})_({faet}_SVol_{count})'] = np.log(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) / \
+                        df[f'TLog(now-Max_{w1})_({feat}_SVol_{count})'] = np.log(  df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1) / \
                                                                                   (df[[f'{feat}V_{i}' for i in range(1,count+1)]].sum(axis=1)).rolling(window=w1).mean()) 
                                           
-        """"""""""""""""""""""""""""""""""
+        # ==============================
         ### Bid and Ask Worth Features ###
-        """"""""""""""""""""""""""""""""""
+        # ==============================
             
         ### Log Worth
         if 'Log(Worths)'   in self.feature_groups: 
@@ -1057,9 +1057,9 @@ class Orderbook_Feature_Engineering():
         
         STD_windows = [20, 50, 150, 350]
         
-        """""""""""""""""""""""""""""""""
+        # ==============================
         ### STD / Volatility Features ###
-        """""""""""""""""""""""""""""""""
+        # ==============================
         
         if 'STD Midpoint' in self.feature_groups:
             for win in STD_windows:
