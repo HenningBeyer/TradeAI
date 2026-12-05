@@ -16,10 +16,12 @@ TradeAI/
 │   ├── help.md                        # In-app English help copy
 │   └── Images/                        # UI screenshots & architecture diagrams
 ├── fetching/                          # Cryptocurrency scalping & HFT data-fetching notebooks (Binance/ccxt)
-└── published_code/                    # Published Dash frontend, dataset config, WorldQuant 101 alphas & requirements
+└── published_code/                    # Published Dash frontend, dataset config & requirements
 ```
 
-> **Dependency note:** [`published_code/requirements.txt`](published_code/requirements.txt) lists the original pinned Python environment. Note that the local packages `./experatai_backend` and `./experatai_frontend_utils` referenced at the bottom of `requirements.txt` are private internal modules not included in this public snapshot.
+> **Dependency & licensing note:**
+> - [`published_code/requirements.txt`](published_code/requirements.txt) lists the original pinned Python environment. The local packages `./experatai_backend` and `./experatai_frontend_utils` referenced at the bottom of `requirements.txt` are private internal modules not included in this public snapshot.
+> - The third-party Alpha101 script previously mirrored as `published_code/worldquants_101alphas.py` was removed for copyright compliance because the upstream repository [`yli188/WorldQuant_alpha101_code`](https://github.com/yli188/WorldQuant_alpha101_code) does not publish an open-source license; obtain `101Alpha_code_1.py` directly from upstream if needed.
 
 ## Program Description
 
