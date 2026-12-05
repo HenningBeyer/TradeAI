@@ -53,7 +53,7 @@ class Base_Crypto_Dataset():
         self.scaler_fitted = False
          
         assert np.sum([self.train_perc, self.val_perc, self.test_perc]) == 1.0
-        if self.start_date != None or self.end_date != None:
+        if self.start_date is not None or self.end_date is not None:
            self._clip_dataset()
            
         self.used_freq        = self.recorded_freq if self.downsample_freq is None else self.downsample_freq
@@ -118,7 +118,7 @@ class Crypto_OHLCV_Dataset(Base_Crypto_Dataset):
     
     def __init__(self, params):                                       
         super(Crypto_TSF_Dataset, self).__init__(params)
-        if self.downsample_freq != None:
+        if self.downsample_freq is not None:
             self._downsample_ohlcv_df()
             
         self.feature_engineering = Orderbook_Feature_Engineering(feature_groups    = params['feature_groups'],
@@ -154,7 +154,7 @@ class Crypto_Orderbook_Dataset(Base_Crypto_Dataset):
     def __init__(self, params):       
         
         super(Crypto_RL_Dataset, self).__init__(params)
-        if self.downsample_freq != None:
+        if self.downsample_freq is not None:
             self._downsample_orderbook_df()
             
         self.feature_engineering = OHLCV_Feature_Engineering(feature_groups    = params['feature_groups'],
@@ -173,13 +173,13 @@ class Crypto_Orderbook_Dataset(Base_Crypto_Dataset):
         
 class OHLCV_Feature_Engineering():
     """ A class that does feature engineering for OHLCV datasets may used by dataset and datastream classes. """     
-    def __init__(self, feature_groups=[], extra_indicators=[], worldquant_groups=[], filtered_features=[]):
+    def __init__(self, feature_groups=None, extra_indicators=None, worldquant_groups=None, filtered_features=None):
         # This is a class that only hold methods and gets called by other classes
         
-        self.feature_groups      = feature_groups
-        self.extra_indicators    = extra_indicators
-        self.worldquant_groups   = worldquant_groups
-        self.filtered_features   = filtered_features
+        self.feature_groups      = [] if feature_groups is None else feature_groups
+        self.extra_indicators    = [] if extra_indicators is None else extra_indicators
+        self.worldquant_groups   = [] if worldquant_groups is None else worldquant_groups
+        self.filtered_features   = [] if filtered_features is None else filtered_features
 
     def full_engineering(self, df):
         
@@ -691,10 +691,10 @@ class OHLCV_Feature_Engineering():
 class Orderbook_Feature_Engineering():
 
     
-    def __init__(self, feature_groups=[], filtered_features=[]):
+    def __init__(self, feature_groups=None, filtered_features=None):
         
-        self.feature_groups      = feature_groups
-        self.filtered_features   = filtered_features
+        self.feature_groups      = [] if feature_groups is None else feature_groups
+        self.filtered_features   = [] if filtered_features is None else filtered_features
 
     def full_engineering(self, df):
         
