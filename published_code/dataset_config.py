@@ -544,7 +544,7 @@ def get_datatable_data(df : pd.DataFrame, sample_count=100):
     return data, columns
      
 def get_model_config_href(params : dict):
-    """ gets the page's path inside ExperATAI\program\pages
+    r""" gets the page's path inside ExperATAI\program\pages
         for the 'Use Dataset' button. 
     """
     task     = get_param_by_name(params, 'experiment_task_name')
@@ -576,7 +576,7 @@ def check_dataset_validity(params : dict, filename : str):
     return is_valid
 
 def get_data_save_path(params, filename):
-    """ # --> G:\ExperATAI\program\data\datasets\scalping """
+    r""" # --> G:\ExperATAI\program\data\datasets\scalping """
     dataset_path = get_dataset_loc(params)
     dataset_path = dataset_path + '/' + filename
     return dataset_path 

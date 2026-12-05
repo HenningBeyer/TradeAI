@@ -166,9 +166,9 @@ def update_dataset_from_dropdown(n1, n2):
 @callback(
      Output('experiment_info_storage', 'data'),
     [Input('button_start_exp'        , 'n_clicks')],
-    [State('experiment_info_storage' , 'data'),,
-     State('task_span'               , 'children')
-     State('dataset_span'            , 'children')]
+    [State('experiment_info_storage' , 'data'),
+     State('task_span'               , 'children'),
+     State('dataset_span'            , 'children')],
      prevent_initial_call=True)
 def update_params_from_buttons(n1, info, task, ds_type):
     sel_id = callback_context.triggered_id
